@@ -107,7 +107,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.screenTimeOnOff -> viewModel.showDialog.postValue(Constants.Dialog.DIGITAL_WELLBEING)
             R.id.appInfo -> openAppInfo(requireContext(), Process.myUserHandle(), BuildConfig.APPLICATION_ID)
             R.id.setLauncher -> viewModel.resetLauncherLiveData.call()
-            R.id.toggleLock -> toggleLockMode()
+            R.id.toggleLock -> showDoubleTapMenu(view)
             // Home button for recents feature disabled
             // R.id.homeButtonRecents -> toggleHomeButtonRecents()
             R.id.autoShowKeyboard -> toggleKeyboardText()
@@ -243,6 +243,25 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 R.id.dateTimeOff -> toggleDateTime(Constants.DateTime.OFF)
                 R.id.dateOnly -> toggleDateTime(Constants.DateTime.DATE_ONLY)
             }
+        }
+    }
+
+    private fun showDoubleTapMenu(anchor: View) {
+        anchor.showPopupMenu(R.menu.double_tap) { item ->
+            when (item.itemId) {
+                R.id.doubleTapOff -> {
+                    prefs.doubleTapAssistant = false
+                    if (prefs.lockModeOn) toggleLockMode()
+                }
+
+                R.id.doubleTapLock -> {
+                    prefs.doubleTapAssistant = false
+                    enableLockMode()
+                }
+
+                R.id.doubleTapAssistant -> prefs.doubleTapAssistant = true
+            }
+            populateLockSettings()
         }
     }
 
@@ -643,18 +662,28 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     //     )
     // }
 
-    private fun populateLockSettings() {
+    private fun enableLockMode() {
+        if (isLockEnabled()) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            binding.toggleLock.text = getString(
-                if (prefs.lockModeOn && isAccessServiceEnabled(requireContext())) R.string.on
-                else R.string.off
-            )
-        } else {
-            binding.toggleLock.text = getString(
-                if (prefs.lockModeOn) R.string.on
-                else R.string.off
-            )
-        }
+            if (isAccessServiceEnabled(requireContext())) prefs.lockModeOn = true
+            else showAccessibilityDialog()
+        } else toggleLockMode()
+    }
+
+    private fun isLockEnabled(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+            prefs.lockModeOn && isAccessServiceEnabled(requireContext())
+        else
+            prefs.lockModeOn
+
+    private fun populateLockSettings() {
+        binding.toggleLock.text = getString(
+            when {
+                prefs.doubleTapAssistant -> R.string.assistant
+                isLockEnabled() -> R.string.lock
+                else -> R.string.off
+            }
+        )
     }
 
     private fun populateSwipeApps() {

@@ -101,6 +101,26 @@ fun Context.resetLauncherViaFakeActivity() {
         startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
 }
 
+// Opens the default digital assistant app, falling back to any voice command handler
+fun Context.openDigitalAssistant() {
+    val assistantPackage = Settings.Secure.getString(contentResolver, "assistant")
+        ?.let { ComponentName.unflattenFromString(it)?.packageName }
+    val intents = listOfNotNull(
+        assistantPackage?.let { Intent(Intent.ACTION_ASSIST).setPackage(it) },
+        Intent(Intent.ACTION_ASSIST),
+        Intent(Intent.ACTION_VOICE_COMMAND),
+    )
+    for (intent in intents) {
+        try {
+            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+    showToast(getString(R.string.unable_to_open_assistant))
+}
+
 fun Context.openSearch(query: String? = null) {
     val intent = Intent(Intent.ACTION_WEB_SEARCH)
     intent.putExtra(SearchManager.QUERY, query ?: "")
