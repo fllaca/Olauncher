@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/doubleTapOff"
+        android:title="@string/off" />
+    <item
+        android:id="@+id/doubleTapLock"
+        android:title="@string/lock" />
+    <item
+        android:id="@+id/doubleTapAssistant"
+        android:title="@string/assistant" />
+</menu>
